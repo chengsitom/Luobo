@@ -53,7 +53,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
   /// 播放页中间大图用的高清 URL（[kNowPlayingArtworkSize]）。
   /// 与 [_cachedImageUrl] 分开：背景取色、歌词页继续用 300px，
-  /// 避免为了大图清晰度让整页多解码一张 1200px 图。
+  /// 避免为了大图清晰度让整页多解码一张 1600px 图。
   String? _cachedHiResUrl;
   String? _cachedCoverArtId;
   bool _showLyricsInternal = false;
@@ -180,8 +180,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       appBackgrounded: _appBackgrounded,
       carModeOpen: _carModeOpen,
       lyricsShowing: _showLyrics,
-      autoEntryEnabled:
-          PlayerUiSettingsService().getAutoCarModeEntry(),
+      autoEntryEnabled: PlayerUiSettingsService().getAutoCarModeEntry(),
     )) {
       if (_autoCarModeTimer == null) _startAutoCarModeTimer();
     } else {
@@ -209,8 +208,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       appBackgrounded: _appBackgrounded,
       carModeOpen: _carModeOpen,
       lyricsShowing: _showLyrics,
-      autoEntryEnabled:
-          PlayerUiSettingsService().getAutoCarModeEntry(),
+      autoEntryEnabled: PlayerUiSettingsService().getAutoCarModeEntry(),
     )) {
       return;
     }
@@ -456,7 +454,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       context,
       listen: false,
     );
-    return subsonicService.getCoverArtUrl(song.coverArt!);
+    return subsonicService.getCoverArtUrl(
+      song.coverArt!,
+      size: kNowPlayingArtworkSize,
+    );
   }
 
   String _formatDuration(Duration duration) {
@@ -525,8 +526,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       });
                     },
                     child: _SwipeableAlbumArtwork(
-                      currentImageUrl:
-                          _cachedHiResUrl ?? _cachedImageUrl ?? '',
+                      currentImageUrl: _cachedHiResUrl ?? _cachedImageUrl ?? '',
                       // 300px 已预热图：高清下载期间立刻显示，冷启零等待。
                       currentThumbnailUrl: _cachedThumbnailUrl,
                       previewImageUrl: _getPreviewArtworkUrl(_previewSong),
@@ -657,7 +657,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
         // Normalize to the album cover so all songs of an album share one
         // cache key. 300px 图是全库预热过的，冷启从磁盘秒出：它既作背景/
-        // 歌词页用图，也作大图的 placeholder。大图另取 1200px 高清，
+        // 歌词页用图，也作大图的 placeholder。大图另取 1600px 高清，
         // 由 _SwipeableAlbumArtwork 在后台加载完再替换，首帧绝不等待。
         final libraryProvider =
             Provider.of<LibraryProvider>(context, listen: false);
@@ -1633,7 +1633,6 @@ class _PlayerHeader extends StatelessWidget {
     );
   }
 
-
   void _showSleepTimerDialog(BuildContext context) {
     // 2026-10-27：实现抽到 widgets/luobo/sleep_timer_sheet.dart，
     // 有声书章节页的吸底控制条复用同一个入口。
@@ -1697,7 +1696,7 @@ class _AlbumArtworkSectionState extends State<_AlbumArtworkSection> {
                           File(widget.imageUrl),
                           key: ValueKey(widget.imageUrl),
                           fit: BoxFit.contain,
-                          cacheWidth: 1200,
+                          cacheWidth: kNowPlayingArtworkSize,
                           errorBuilder: (ctx, e, _) =>
                               _buildNoArtPlaceholder(ctx),
                         )
@@ -1707,9 +1706,9 @@ class _AlbumArtworkSectionState extends State<_AlbumArtworkSection> {
                           imageUrl: widget.imageUrl,
                           cacheKey: coverArtCacheKeyFromUrl(widget.imageUrl),
                           fit: BoxFit.contain,
-                          memCacheWidth: 1200,
-                          maxWidthDiskCache: 1200,
-                          maxHeightDiskCache: 1200,
+                          memCacheWidth: kNowPlayingArtworkSize,
+                          maxWidthDiskCache: kNowPlayingArtworkSize,
+                          maxHeightDiskCache: kNowPlayingArtworkSize,
                           useOldImageOnUrlChange: true,
                           fadeInDuration: Duration.zero,
                           fadeOutDuration: Duration.zero,
@@ -1884,7 +1883,7 @@ class _SwipeableAlbumArtwork extends StatelessWidget {
                     File(previewImageUrl!),
                     key: ValueKey(previewImageUrl),
                     fit: BoxFit.contain,
-                    cacheWidth: 1200,
+                    cacheWidth: kNowPlayingArtworkSize,
                     errorBuilder: (ctx, e, _) => _buildNoArtPlaceholder(ctx),
                   )
                 : CachedNetworkImage(
@@ -1893,9 +1892,9 @@ class _SwipeableAlbumArtwork extends StatelessWidget {
                     imageUrl: previewImageUrl!,
                     cacheKey: coverArtCacheKeyFromUrl(previewImageUrl!),
                     fit: BoxFit.contain,
-                    memCacheWidth: 1200,
-                    maxWidthDiskCache: 1200,
-                    maxHeightDiskCache: 1200,
+                    memCacheWidth: kNowPlayingArtworkSize,
+                    maxWidthDiskCache: kNowPlayingArtworkSize,
+                    maxHeightDiskCache: kNowPlayingArtworkSize,
                     useOldImageOnUrlChange: true,
                     fadeInDuration: Duration.zero,
                     fadeOutDuration: Duration.zero,
@@ -2149,33 +2148,32 @@ class _SongInfoState extends State<_SongInfo> {
         setState(() => _isStarred = false);
         if (context.mounted) {
           showLuoboToast(
-      context,
-      message: AppLocalizations.of(context)!.removedFromFavorites,
-      tone: LuoboToastTone.info,
-    );
+            context,
+            message: AppLocalizations.of(context)!.removedFromFavorites,
+            tone: LuoboToastTone.info,
+          );
         }
       } else {
         await subsonicService.star(id: widget.song!.id);
         setState(() => _isStarred = true);
         if (context.mounted) {
           showLuoboToast(
-      context,
-      message: AppLocalizations.of(context)!.addedToFavorites,
-      tone: LuoboToastTone.info,
-    );
+            context,
+            message: AppLocalizations.of(context)!.addedToFavorites,
+            tone: LuoboToastTone.info,
+          );
         }
       }
     } catch (e) {
       if (context.mounted) {
         showLuoboToast(
-      context,
-      message: 'Error: $e',
-      tone: LuoboToastTone.info,
-    );
+          context,
+          message: 'Error: $e',
+          tone: LuoboToastTone.info,
+        );
       }
     }
   }
-
 }
 
 /// 进度条下方的音质信息行（fnos：「原文件 · FLAC · 1769 kbps」）。
@@ -2188,8 +2186,7 @@ class _StreamQualityLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<PlayerProvider,
-        (bool, int?, String?, String?, int?)>(
+    return Selector<PlayerProvider, (bool, int?, String?, String?, int?)>(
       selector: (_, p) => (
         p.isActiveStreamTranscoded,
         p.activeStreamBitrate,
@@ -2198,8 +2195,13 @@ class _StreamQualityLine extends StatelessWidget {
         p.currentSong?.bitRate,
       ),
       builder: (context, data, _) {
-        final (transcoded, streamBitrate, streamFormat, suffix, metadataBitrate) =
-            data;
+        final (
+          transcoded,
+          streamBitrate,
+          streamFormat,
+          suffix,
+          metadataBitrate
+        ) = data;
         final rawFormat = transcoded ? streamFormat : suffix;
         final format = (rawFormat == null ||
                 rawFormat.isEmpty ||
@@ -2490,7 +2492,6 @@ class QueueSheet extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// 队列顶部胶囊（白底 h36 r18；深色用抬升面）。

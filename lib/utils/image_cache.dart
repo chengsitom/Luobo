@@ -17,11 +17,17 @@ const int kCoverArtRequestSize = 300;
 ///
 /// 为什么不直接把 [kCoverArtRequestSize] 调大：全库封面预热
 /// （LibraryProvider._preloadCoverArt）是按 300 跑的，调大会让冷启首屏
-/// 的预热变成几百张 1200px 下载，反而变慢。播放页单独要高清，用
-/// 「300px 已缓存图作 placeholder 秒出 → 后台取 1200px 替换」的渐进式：
+/// 的预热变成几百张 1600px 下载，反而变慢。播放页单独要高清，用
+/// 「300px 已缓存图作 placeholder 秒出 → 后台取 1600px 替换」的渐进式：
 /// 首次冷启零等待，高清图落盘后（cacheKey 按 size 天然隔离）后续冷启
 /// 直接命中磁盘缓存，同样零等待。
-const int kNowPlayingArtworkSize = 1200;
+const int kNowPlayingArtworkSize = 1600;
+
+/// 歌手详情页头图请求尺寸。
+///
+/// 头图是整屏宽 × 340dp，3x 屏约 1200px、4x 屏接近 1600px；统一取 1600，
+/// 避免大屏 / 高 DPR 设备上把 300/600px 图放大后发虚。
+const int kArtistHeroArtworkSize = 1600;
 
 /// Shared HTTP client for cover downloads. Lazily created on first use so it
 /// inherits the global [HttpOverrides] installed by

@@ -448,7 +448,11 @@ class _ArtistScreenState extends State<ArtistScreen> {
     );
 
     // 5 级封面解析（artistImageUrl → coverArt → 专辑封面 → 2×2 拼贴 → 占位）。
-    final cover = libraryProvider.resolveArtistCover(_artist!);
+    // 歌手头图是整屏宽 × 340dp，必须走 1600px 高清；列表/卡片仍用 300px。
+    final cover = libraryProvider.resolveArtistCover(
+      _artist!,
+      size: kArtistHeroArtworkSize,
+    );
 
     return Column(
       children: [
@@ -549,6 +553,10 @@ class _ArtistScreenState extends State<ArtistScreen> {
       imageUrl: url,
       cacheManager: coverCacheManager,
       fit: BoxFit.cover,
+      memCacheWidth: kArtistHeroArtworkSize,
+      memCacheHeight: kArtistHeroArtworkSize,
+      maxWidthDiskCache: kArtistHeroArtworkSize,
+      maxHeightDiskCache: kArtistHeroArtworkSize,
       fadeInDuration: const Duration(milliseconds: 150),
       fadeOutDuration: Duration.zero,
       placeholder: (_, __) => _buildHeroPlaceholder(c),
@@ -558,6 +566,10 @@ class _ArtistScreenState extends State<ArtistScreen> {
             imageUrl: cover.fallbackImageUrl!,
             cacheManager: coverCacheManager,
             fit: BoxFit.cover,
+            memCacheWidth: kArtistHeroArtworkSize,
+            memCacheHeight: kArtistHeroArtworkSize,
+            maxWidthDiskCache: kArtistHeroArtworkSize,
+            maxHeightDiskCache: kArtistHeroArtworkSize,
             fadeInDuration: const Duration(milliseconds: 150),
             placeholder: (_, __) => _buildHeroPlaceholder(c),
             errorWidget: (_, __, ___) => _buildHeroPlaceholder(c),

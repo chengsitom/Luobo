@@ -224,9 +224,11 @@ class LibraryProvider extends ChangeNotifier {
     _recentAlbums = List<Album>.from(recentAlbums ?? albums.take(20));
   }
 
-  String getCoverArtUrl(String? coverArt) {
-    return _subsonicService.getCoverArtUrl(coverArt,
-        size: kCoverArtRequestSize);
+  String getCoverArtUrl(
+    String? coverArt, {
+    int size = kCoverArtRequestSize,
+  }) {
+    return _subsonicService.getCoverArtUrl(coverArt, size: size);
   }
 
   /// Cover art for an artist, falling back to one of the artist's album
@@ -268,7 +270,10 @@ class LibraryProvider extends ChangeNotifier {
   Map<String, int> get daoliyuArtistAlbumCounts =>
       _subsonicService.daoliyuArtistAlbumCounts;
 
-  ArtistCover resolveArtistCover(Artist artist) {
+  ArtistCover resolveArtistCover(
+    Artist artist, {
+    int size = kCoverArtRequestSize,
+  }) {
     // 级 1/2：外部直链（artistImageUrl，last.fm/deezer）或服务端 coverArt id。
     String? primaryUrl;
     final directUrl = artist.artistImageUrl;
@@ -277,7 +282,7 @@ class LibraryProvider extends ChangeNotifier {
     } else {
       final coverArt = artist.coverArt;
       if (coverArt != null && coverArt.isNotEmpty) {
-        primaryUrl = getCoverArtUrl(coverArt);
+        primaryUrl = getCoverArtUrl(coverArt, size: size);
       }
     }
     // 级 2.5（道理鱼）：Subsonic 兼容层的 artist 条目自带
@@ -287,14 +292,14 @@ class LibraryProvider extends ChangeNotifier {
     if ((primaryUrl == null || primaryUrl.isEmpty) &&
         _subsonicService.isDaoliyu &&
         artist.id.isNotEmpty) {
-      primaryUrl = getCoverArtUrl('artist:${artist.id}');
+      primaryUrl = getCoverArtUrl('artist:${artist.id}', size: size);
     }
     // 级 3：专辑封面单图 —— 直链常有防盗链/网络失败，作为降级目标
     // （fallback）；没有 primary 时直接作为主图。
     String? fallbackUrl;
     final albumCover = getArtistCoverArt(artist);
     if (albumCover != null && albumCover.isNotEmpty) {
-      final url = getCoverArtUrl(albumCover);
+      final url = getCoverArtUrl(albumCover, size: size);
       if (primaryUrl == null || primaryUrl.isEmpty) {
         primaryUrl = url;
       } else if (url != primaryUrl) {
